@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IndiTrade AI — Autonomous NSE Intraday Orchestrator</title>
+  <style>
+    :root {
+      --bg: #0b1017;
+      --panel: #121a24;
+      --panel-2: #17212e;
+      --border: #253346;
+      --text: #e6edf5;
+      --muted: #8ea0b5;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --purple: #a78bfa;
+      --purple-bg: rgba(167, 139, 250, 0.14);
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand .sub { font-size: 11px; color: var(--muted); }
+    .badges, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid transparent; letter-spacing: 0.02em;
+    }
+    .b-paper { background: var(--amber-bg); color: var(--amber); border-color: rgba(245,158,11,.35); }
+    .b-live { background: var(--red-bg); color: var(--red); border-color: rgba(239,68,68,.35); }
+    .b-ok { background: var(--green-bg); color: var(--green); border-color: rgba(16,185,129,.35); }
+    .b-info { background: rgba(59,130,246,.14); color: #60a5fa; border-color: rgba(59,130,246,.35); }
+    .b-llm { background: var(--purple-bg); color: var(--purple); border-color: rgba(167,139,250,.35); }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 13px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all .15s;
+    }
+    button:hover { border-color: var(--accent); background: #1d2a3a; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-green { background: #059669; border-color: #059669; color: #fff; }
+    .btn-green:hover { background: #047857; }
+    .btn-danger { background: #b91c1c; border-color: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #991b1b; }
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 24px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 5px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .progress-bar {
+      height: 6px; background: #1f2b3a; border-radius: 99px; overflow: hidden; margin-top: 7px;
+    }
+    .progress-fill { height: 100%; background: var(--purple); border-radius: 99px; transition: width .3s; }
+    .tabs {
+      display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .tab {
+      background: transparent; border: none; border-bottom: 2px solid transparent;
+      border-radius: 0; padding: 10px 14px; font-size: 13px; color: var(--muted);
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    h2 { font-size: 14px; font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #1d2837; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:last-child td { border-bottom: none; }
+    .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .pick-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    }
+    .no-trade-banner {
+      background: var(--amber-bg); border: 1px solid rgba(245,158,11,.35);
+      border-radius: 8px; padding: 14px; color: #fcd34d; font-size: 13px;
+    }
+    .chart-box { width: 100%; height: 210px; }
+    .log-list { max-height: 440px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
+    .log-item {
+      background: var(--panel-2); border: 1px solid #202d3f; border-left: 3px solid var(--accent);
+      padding: 8px 11px; border-radius: 6px; font-size: 12px;
+    }
+    .log-item.LLM { border-left-color: var(--purple); }
+    .log-item.TRADE { border-left-color: var(--green); }
+    .log-item.RISK, .log-item.ALERT { border-left-color: var(--red); }
+    .log-item.WARN { border-left-color: var(--amber); }
+    .log-meta { font-size: 10px; color: var(--muted); margin-bottom: 2px; display: flex; gap: 8px; }
+    .form-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; color: var(--muted); }
+    input, select {
+      background: #0d141d; border: 1px solid var(--border); color: var(--text);
+      padding: 7px 10px; border-radius: 6px; font-size: 12px;
+    }
+    .gate-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 12px; border-bottom: 1px solid #1d2837; font-size: 13px;
+    }
+    .sop-pre {
+      background: #0d141d; border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; color: #d5e0ec; max-height: 500px; overflow-y: auto; line-height: 1.55;
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #1e293b;
+      border: 1px solid var(--accent); padding: 10px 16px; border-radius: 8px;
+      font-size: 12px; display: none; z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">IT</div>
+      <div>
+        <h1>IndiTrade AI</h1>
+        <div class="sub">Autonomous NSE Intraday Orchestrator • Low-LLM-Cost Hybrid Engine</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span id="modeBadge" class="badge b-paper">PAPER MODE</span>
+      <span id="phaseBadge" class="badge b-info">CLOSED</span>
+      <span id="llmBadge" class="badge b-llm">LLM: mock</span>
+      <span id="istClock" class="badge b-ok">--:-- IST</span>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="btnSimDay" onclick="simulateDay()">▶ Sim 1 Day</button>
+      <button class="btn-green" id="btnSoak" onclick="runSoak()">⚡ Run 15-Day Soak</button>
+      <button id="btnKill" class="btn-danger" onclick="toggleKill()">🛑 Kill Switch</button>
+      <button onclick="resetPaper()">↺ Reset</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Account Equity</div>
+        <div class="kpi-val" id="kEquity">₹1,00,000</div>
+        <div class="kpi-sub" id="kMargin">Avail Margin: ₹1,00,000</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Net Trading P&L</div>
+        <div class="kpi-val" id="kNetPnl">₹0.00</div>
+        <div class="kpi-sub" id="kFees">Zerodha Fees: ₹0.00</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Profit Factor / Win Rate</div>
+        <div class="kpi-val" id="kPf">0.00</div>
+        <div class="kpi-sub" id="kWr">0% (0W / 0L)</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Max Drawdown</div>
+        <div class="kpi-val" id="kDd">0.00%</div>
+        <div class="kpi-sub" id="kDays">0 Paper Days • 0 No-Trade</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">LLM Credit Budget (Latest Day)</div>
+        <div class="kpi-val" id="kLlmCalls">0 / 10 calls</div>
+        <div class="kpi-sub" id="kLlmCost">0 tokens • ₹0.00</div>
+        <div class="progress-bar"><div class="progress-fill" id="llmProg" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="openTab('overview', this)">Overview & Trades</button>
+      <button class="tab" onclick="openTab('llm', this)">LLM & Event Log</button>
+      <button class="tab" onclick="openTab('cashflow', this)">Cash Flow (Human Input)</button>
+      <button class="tab" onclick="openTab('promotion', this)">Promotion Gate & Zerodha</button>
+      <button class="tab" onclick="openTab('strategies', this)">Strategies & SOPs</button>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <div id="tab-overview" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Equity Curve (Net After Zerodha Statutory Charges) <span id="chartRange" style="font-size:11px;color:var(--muted)"></span></h2>
+          <svg id="equityChart" class="chart-box" viewBox="0 0 600 200"></svg>
+        </div>
+        <div class="card">
+          <h2>Daily Net P&L (INR)</h2>
+          <svg id="pnlBars" class="chart-box" viewBox="0 0 460 200"></svg>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h2>Latest Autonomous Daily Plan <span id="planMeta" style="font-size:11px;color:var(--muted)"></span></h2>
+        <div id="planBox"><div class="kpi-sub">Click "Sim 1 Day" or "Run 15-Day Soak" to run the autonomous orchestrator.</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Recent Closed & Open Trades</h2>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Symbol</th><th>Dir</th><th>Strategy</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Fees</th><th>Net P&L</th><th>R</th><th>Reason</th></tr>
+              </thead>
+              <tbody id="tradesBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Pre-Market Volatility Screener (Top 6)</h2>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr><th>Symbol</th><th>ATR%</th><th>RVOL</th><th>Gap%</th><th>Sent</th><th>Score</th></tr>
+              </thead>
+              <tbody id="screenerBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LLM & EVENTS TAB -->
+    <div id="tab-llm" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Event-Driven LLM Calls (Compact JSON Decisions)</h2>
+          <div id="llmCallsList" class="log-list"></div>
+        </div>
+        <div class="card">
+          <h2>Engine Audit Timeline</h2>
+          <div id="eventsList" class="log-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CASH FLOW TAB -->
+    <div id="tab-cashflow" class="tab-panel">
+      <div class="card" style="margin-bottom:16px">
+        <h2>Capital Deposit / Withdrawal (Only Ongoing Human Input)</h2>
+        <div class="form-row">
+          <div class="field">
+            <label>Type</label>
+            <select id="cfType"><option value="DEPOSIT">DEPOSIT (Cash In)</option><option value="WITHDRAWAL">WITHDRAWAL (Cash Out)</option></select>
+          </div>
+          <div class="field">
+            <label>Amount (INR)</label>
+            <input id="cfAmount" type="number" min="100" step="1000" value="25000" />
+          </div>
+          <div class="field" style="flex:1;min-width:200px">
+            <label>Note</label>
+            <input id="cfNote" type="text" placeholder="Monthly top-up / profit withdrawal" style="width:100%" />
+          </div>
+          <button class="btn-primary" onclick="submitCashFlow()">Record Cash Flow</button>
+        </div>
+        <div class="kpi-sub">Position sizing, available MIS margin, and drawdown peak automatically adjust on every deposit or withdrawal.</div>
+      </div>
+      <div class="card">
+        <h2>Cash Flow Ledger</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Timestamp</th><th>Type</th><th>Amount</th><th>Note</th><th>Equity After</th></tr></thead>
+          <tbody id="cfBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PROMOTION TAB -->
+    <div id="tab-promotion" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Paper-to-Live Promotion Gate <span id="gateBadge" class="badge b-paper">NOT READY</span></h2>
+          <div id="gateChecks"></div>
+          <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
+            <button id="btnApproveLive" class="btn-green" onclick="toggleLiveApproval()">Toggle Human Live Sign-off</button>
+            <span class="kpi-sub">Production orders remain hard-locked until ALL 9 checks pass.</span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Zerodha Integrations Architecture</h2>
+          <div style="margin-bottom:14px">
+            <div style="font-weight:600;font-size:13px;margin-bottom:4px">Kite Connect API v3 (Autonomous MIS Execution)</div>
+            <div id="kiteApiInfo" class="kpi-sub"></div>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:12px">
+            <div style="font-weight:600;font-size:13px;margin-bottom:4px">Zerodha Kite MCP (Read-Only Reconciliation)</div>
+            <div id="kiteMcpInfo" class="kpi-sub"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STRATEGIES & SOPS TAB -->
+    <div id="tab-strategies" class="tab-panel">
+      <div class="card" style="margin-bottom:16px">
+        <h2>Configurable Strategy Library (config/strategies.yaml)</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Preferred Regimes</th><th>Min Conf</th><th>Key Params</th><th>Status</th></tr></thead>
+          <tbody id="stratBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Standard Operating Procedures (sops/)</h2>
+        <div id="sopButtons" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
+        <pre id="sopViewer" class="sop-pre">Select an SOP above to read.</pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let STATE = null;
+    let SOPS = [];
+
+    const fmtINR = (n) => {
+      const val = Number(n || 0);
+      const sign = val < 0 ? "-" : "";
+      return sign + "₹" + Math.abs(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => el.style.display = "none", 3200);
+    }
+
+    function openTab(name, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    async function loadDashboard() {
+      const res = await fetch("/api/dashboard");
+      STATE = await res.json();
+      render();
+    }
+
+    async function loadSops() {
+      const res = await fetch("/api/sops");
+      const data = await res.json();
+      SOPS = data.sops || [];
+      const btns = document.getElementById("sopButtons");
+      btns.innerHTML = SOPS.map((s, i) => `<button onclick="showSop(${i})">${s.filename}</button>`).join("");
+      if (SOPS.length) showSop(0);
+    }
+
+    function showSop(i) {
+      document.getElementById("sopViewer").textContent = SOPS[i].content;
+    }
+
+    function renderEquityChart(summaries) {
+      const svg = document.getElementById("equityChart");
+      const ordered = [...summaries].reverse();
+      if (!ordered.length) {
+        svg.innerHTML = `<text x="300" y="105" fill="#8ea0b5" text-anchor="middle" font-size="13">No simulated days yet</text>`;
+        return;
+      }
+      const pts = [ordered[0].starting_equity_inr, ...ordered.map(s => s.ending_equity_inr)];
+      const minV = Math.min(...pts) * 0.996;
+      const maxV = Math.max(...pts) * 1.004;
+      const span = Math.max(1, maxV - minV);
+      const W = 600, H = 200, pad = 28;
+      const xy = pts.map((v, i) => {
+        const x = pad + (i / Math.max(1, pts.length - 1)) * (W - 2 * pad);
+        const y = H - pad - ((v - minV) / span) * (H - 2 * pad);
+        return [x, y];
+      });
+      const poly = xy.map(p => p.join(",")).join(" ");
+      const color = pts[pts.length - 1] >= pts[0] ? "#10b981" : "#ef4444";
+      document.getElementById("chartRange").textContent = `${ordered[0].trading_date} → ${ordered[ordered.length - 1].trading_date}`;
+      svg.innerHTML = `
+        <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="#253346" />
+        <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="#253346" />
+        <text x="${pad-4}" y="${pad+4}" fill="#8ea0b5" font-size="10" text-anchor="end">₹${Math.round(maxV).toLocaleString("en-IN")}</text>
+        <text x="${pad-4}" y="${H-pad}" fill="#8ea0b5" font-size="10" text-anchor="end">₹${Math.round(minV).toLocaleString("en-IN")}</text>
+        <polyline fill="none" stroke="${color}" stroke-width="2.5" points="${poly}" />
+        ${xy.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${color}" />`).join("")}
+      `;
+    }
+
+    function renderPnlBars(summaries) {
+      const svg = document.getElementById("pnlBars");
+      const ordered = [...summaries].reverse().slice(-20);
+      if (!ordered.length) {
+        svg.innerHTML = `<text x="230" y="105" fill="#8ea0b5" text-anchor="middle" font-size="13">No data</text>`;
+        return;
+      }
+      const W = 460, H = 200, pad = 26;
+      const maxAbs = Math.max(500, ...ordered.map(s => Math.abs(s.net_pnl_inr)));
+      const midY = H / 2;
+      const bw = Math.max(6, (W - 2 * pad) / ordered.length - 4);
+      const bars = ordered.map((s, i) => {
+        const x = pad + i * ((W - 2 * pad) / ordered.length) + 2;
+        const h = (Math.abs(s.net_pnl_inr) / maxAbs) * (midY - pad);
+        const y = s.net_pnl_inr >= 0 ? midY - h : midY;
+        const fill = s.net_pnl_inr === 0 ? "#475569" : (s.net_pnl_inr > 0 ? "#10b981" : "#ef4444");
+        return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(2, h)}" fill="${fill}" rx="2"><title>${s.trading_date}: ${fmtINR(s.net_pnl_inr)} (${s.regime})</title></rect>`;
+      }).join("");
+      svg.innerHTML = `
+        <line x1="${pad}" y1="${midY}" x2="${W-pad}" y2="${midY}" stroke="#334155" stroke-dasharray="3,3"/>
+        <text x="${pad-4}" y="${pad+4}" fill="#8ea0b5" font-size="9" text-anchor="end">+₹${Math.round(maxAbs)}</text>
+        <text x="${pad-4}" y="${H-pad}" fill="#8ea0b5" font-size="9" text-anchor="end">-₹${Math.round(maxAbs)}</text>
+        ${bars}
+      `;
+    }
+
+    function render() {
+      const s = STATE;
+      document.getElementById("modeBadge").textContent = s.system.mode + " MODE";
+      document.getElementById("modeBadge").className = "badge " + (s.system.mode === "LIVE" ? "b-live" : "b-paper");
+      document.getElementById("phaseBadge").textContent = s.system.market_phase;
+      document.getElementById("llmBadge").textContent = `LLM: ${s.system.llm_provider} (${s.system.llm_model})`;
+      document.getElementById("istClock").textContent = s.system.ist_time;
+      document.getElementById("btnKill").textContent = s.system.kill_switch_active ? "✓ Release Kill Switch" : "🛑 Kill Switch";
+
+      document.getElementById("kEquity").textContent = fmtINR(s.account.equity_inr);
+      document.getElementById("kMargin").textContent = `Avail Margin: ${fmtINR(s.account.available_margin_inr)}`;
+      const np = document.getElementById("kNetPnl");
+      np.textContent = (s.account.net_trading_pnl_inr >= 0 ? "+" : "") + fmtINR(s.account.net_trading_pnl_inr);
+      np.className = "kpi-val " + (s.account.net_trading_pnl_inr >= 0 ? "pos" : "neg");
+      document.getElementById("kFees").textContent = `Zerodha Fees: ${fmtINR(s.account.total_zerodha_charges_inr)}`;
+
+      const gm = s.promotion_gate.metrics;
+      document.getElementById("kPf").textContent = gm.profit_factor.toFixed(2);
+      document.getElementById("kWr").textContent = `${gm.win_rate_pct}% (${gm.wins}W / ${gm.losses}L)`;
+      document.getElementById("kDd").textContent = `${gm.max_drawdown_pct.toFixed(2)}%`;
+      document.getElementById("kDays").textContent = `${gm.paper_days} Days • ${gm.no_trade_days} No-Trade`;
+
+      const lb = s.llm_budget;
+      document.getElementById("kLlmCalls").textContent = `${lb.calls_used} / ${lb.calls_cap} calls`;
+      document.getElementById("kLlmCost").textContent = `${lb.tokens_used} tokens • ₹${lb.cost_inr.toFixed(2)}`;
+      document.getElementById("llmProg").style.width = `${Math.min(100, lb.utilization_pct)}%`;
+
+      renderEquityChart(s.daily_summaries);
+      renderPnlBars(s.daily_summaries);
+
+      // Plan box
+      const plan = s.latest_plan;
+      const planBox = document.getElementById("planBox");
+      if (plan) {
+        document.getElementById("planMeta").textContent = `${plan.trading_date} • Bias: ${plan.market_bias} • Conf: ${plan.market_confidence} • Provider: ${plan.llm_provider}`;
+        if (!plan.should_trade) {
+          planBox.innerHTML = `<div class="no-trade-banner"><strong>NO_TRADE DAY (Capital Preserved):</strong> ${plan.no_trade_reason}</div>`;
+        } else {
+          planBox.innerHTML = `<div class="plan-grid">${plan.selected_stocks.map(p => `
+            <div class="pick-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <strong>${p.symbol}</strong>
+                <span class="badge ${p.direction === 'BUY' ? 'b-ok' : 'b-live'}">${p.direction} • ${p.confidence}</span>
+              </div>
+              <div style="font-size:12px;color:#60a5fa;margin-bottom:4px">${p.strategy_id} (Target ${p.target_r_mult}R / SL ${p.stop_loss_atr_mult} ATR)</div>
+              <div class="kpi-sub">${p.rationale}</div>
+            </div>
+          `).join("")}</div>`;
+        }
+      }
+
+      // Trades
+      document.getElementById("tradesBody").innerHTML = s.recent_trades.map(t => `
+        <tr>
+          <td>${t.trading_date}</td>
+          <td><strong>${t.symbol}</strong></td>
+          <td class="${t.direction === 'BUY' ? 'pos' : 'neg'}">${t.direction}</td>
+          <td>${t.strategy_id}</td>
+          <td>${t.quantity}</td>
+          <td>₹${t.entry_price.toFixed(2)}</td>
+          <td>${t.exit_price ? '₹' + t.exit_price.toFixed(2) : 'OPEN'}</td>
+          <td>₹${t.total_charges_inr.toFixed(1)}</td>
+          <td class="${t.net_pnl_inr >= 0 ? 'pos' : 'neg'}">${fmtINR(t.net_pnl_inr)}</td>
+          <td>${t.r_multiple.toFixed(2)}R</td>
+          <td>${t.exit_reason || t.status}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="11" style="color:var(--muted)">No trades recorded yet.</td></tr>`;
+
+      // Screener
+      document.getElementById("screenerBody").innerHTML = (s.screener_candidates || []).map(c => `
+        <tr>
+          <td><strong>${c.symbol}</strong></td>
+          <td>${c.atr_pct}%</td>
+          <td>${c.rvol}x</td>
+          <td class="${c.gap_pct >= 0 ? 'pos' : 'neg'}">${c.gap_pct > 0 ? '+' : ''}${c.gap_pct}%</td>
+          <td>${c.news_sentiment > 0 ? '+' : ''}${c.news_sentiment}</td>
+          <td><strong>${c.volatility_score}</strong></td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="color:var(--muted)">Run a session to populate screener.</td></tr>`;
+
+      // LLM calls
+      document.getElementById("llmCallsList").innerHTML = s.llm_calls.map(c => `
+        <div class="log-item LLM">
+          <div class="log-meta"><strong>${c.trigger_type}</strong><span>${c.provider}/${c.model}</span><span>${c.total_tokens} tok</span><span>₹${c.estimated_cost_inr.toFixed(3)}</span></div>
+          <div>${c.summary}</div>
+        </div>
+      `).join("") || `<div class="kpi-sub">No LLM calls yet.</div>`;
+
+      // Events
+      document.getElementById("eventsList").innerHTML = s.events.map(e => `
+        <div class="log-item ${e.level}">
+          <div class="log-meta"><strong>${e.level}</strong><span>${e.category}</span><span>${e.trading_date} ${e.timestamp.slice(11,16)}</span></div>
+          <div>${e.message}</div>
+        </div>
+      `).join("") || `<div class="kpi-sub">No events yet.</div>`;
+
+      // Cash flow
+      document.getElementById("cfBody").innerHTML = s.cash_flows.map(c => `
+        <tr>
+          <td>${c.flow_id}</td>
+          <td>${c.timestamp.slice(0,19).replace('T',' ')}</td>
+          <td class="${c.flow_type === 'DEPOSIT' ? 'pos' : 'neg'}">${c.flow_type}</td>
+          <td>${fmtINR(c.amount_inr)}</td>
+          <td>${c.note}</td>
+          <td>${fmtINR(c.equity_after_inr)}</td>
+        </tr>
+      `).join("");
+
+      // Promotion gate
+      const ready = s.promotion_gate.ready_for_live;
+      const gb = document.getElementById("gateBadge");
+      gb.textContent = ready ? "READY FOR LIVE" : "NOT READY (PAPER)";
+      gb.className = "badge " + (ready ? "b-ok" : "b-paper");
+      document.getElementById("gateChecks").innerHTML = s.promotion_gate.checks.map(c => `
+        <div class="gate-row">
+          <div>${c.label} <span style="color:var(--muted);font-size:11px">(target: ${c.target})</span></div>
+          <div style="font-weight:600" class="${c.passed ? 'pos' : 'neg'}">${c.passed ? '✓' : '✗'} ${c.actual}</div>
+        </div>
+      `).join("");
+
+      const kc = s.integrations.kite_connect_v3;
+      const km = s.integrations.kite_mcp;
+      document.getElementById("kiteApiInfo").innerHTML = `Configured: <strong>${kc.configured}</strong> • Connected: <strong>${kc.connected}</strong> • Live Enabled: <strong>${kc.live_enabled}</strong> • Algo ID: <code>${kc.algo_id}</code>`;
+      document.getElementById("kiteMcpInfo").innerHTML = `URL: <code>${km.url}</code> • Enabled: <strong>${km.enabled}</strong><br/>${km.note}`;
+
+      // Strategies
+      document.getElementById("stratBody").innerHTML = (s.strategies || []).map(st => `
+        <tr>
+          <td><code>${st.id}</code></td>
+          <td><strong>${st.name}</strong></td>
+          <td>${(st.preferred_regimes || []).join(", ")}</td>
+          <td>${st.min_confidence}</td>
+          <td style="font-size:11px;color:var(--muted)">${Object.entries(st.params || {}).map(([k,v]) => `${k}=${v}`).slice(0,3).join(", ")}</td>
+          <td><button onclick="toggleStrategy('${st.id}', ${!st.enabled})">${st.enabled ? 'Enabled' : 'Disabled'}</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function simulateDay() {
+      const btn = document.getElementById("btnSimDay");
+      btn.disabled = true; btn.textContent = "Running...";
+      try {
+        const res = await fetch("/api/simulate/day", { method: "POST", headers: {"Content-Type":"application/json"}, body: "{}" });
+        const data = await res.json();
+        STATE = data.dashboard; render();
+        toast(`Simulated ${data.summary.trading_date} (${data.summary.regime}) • Net ${fmtINR(data.summary.net_pnl_inr)}`);
+      } finally { btn.disabled = false; btn.textContent = "▶ Sim 1 Day"; }
+    }
+
+    async function runSoak() {
+      const btn = document.getElementById("btnSoak");
+      btn.disabled = true; btn.textContent = "Soaking 15d...";
+      try {
+        const res = await fetch("/api/simulate/soak", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({days: 15}) });
+        const data = await res.json();
+        STATE = data.dashboard; render();
+        toast(`Completed ${data.days_simulated}-day paper soak test!`);
+      } finally { btn.disabled = false; btn.textContent = "⚡ Run 15-Day Soak"; }
+    }
+
+    async function resetPaper() {
+      const res = await fetch("/api/paper/reset", { method: "POST" });
+      const data = await res.json();
+      STATE = data.dashboard; render();
+      toast("Paper ledger reset to initial capital.");
+    }
+
+    async function toggleKill() {
+      const next = !STATE.system.kill_switch_active;
+      const res = await fetch("/api/kill-switch", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({active: next, reason: "Operator dashboard toggle"}) });
+      const data = await res.json();
+      STATE = data.dashboard; render();
+      toast(`Kill-switch ${next ? 'ACTIVATED' : 'released'}`);
+    }
+
+    async function submitCashFlow() {
+      const flow_type = document.getElementById("cfType").value;
+      const amount_inr = parseFloat(document.getElementById("cfAmount").value);
+      const note = document.getElementById("cfNote").value;
+      const res = await fetch("/api/cashflow", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({flow_type, amount_inr, note}) });
+      if (!res.ok) { const e = await res.json(); toast("Error: " + e.detail); return; }
+      const data = await res.json();
+      STATE = data.dashboard; render();
+      toast(`${flow_type} of ${fmtINR(amount_inr)} recorded.`);
+    }
+
+    async function toggleLiveApproval() {
+      const cur = STATE.promotion_gate.checks.find(c => c.id === "human_approval")?.passed;
+      const res = await fetch("/api/promotion/approve", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({approved: !cur}) });
+      const data = await res.json();
+      STATE = data.dashboard; render();
+      toast(`Human live sign-off: ${!cur ? 'APPROVED' : 'REVOKED'}`);
+    }
+
+    async function toggleStrategy(id, enabled) {
+      await fetch(`/api/strategies/${id}/toggle`, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({enabled}) });
+      await loadDashboard();
+      toast(`Strategy ${id} ${enabled ? 'enabled' : 'disabled'}.`);
+    }
+
+    loadDashboard();
+    loadSops();
+  </script>
+</body>
+</html>

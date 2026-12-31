@@ -1,0 +1,93 @@
+# IndiTrade AI — System Configuration
+# All trading limits, IST schedule, statutory charges, LLM budget, and
+# Paper-to-Live promotion gates are strictly configurable here.
+# Hard risk limits cannot be overridden by the LLM agent.
+
+system:
+  name: "IndiTrade AI"
+  version: "0.1.0"
+  exchange: "NSE"
+  product_type: "MIS"
+  currency: "INR"
+  timezone: "Asia/Kolkata"
+
+market_schedule_ist:
+  pre_market_scan: "08:55"
+  market_open: "09:15"
+  opening_range_end: "09:30"
+  entry_start: "09:30"
+  no_new_entries_after: "14:45"
+  force_square_off: "15:15"
+  market_close: "15:30"
+  eod_review: "15:40"
+
+capital_and_risk:
+  default_initial_capital_inr: 100000.0
+  max_stocks_per_day: 3
+  min_stocks_per_day: 0              # Agent may pick 0 stocks (NO_TRADE day)
+  max_trades_per_day: 3
+  max_trades_per_symbol: 1
+  max_concurrent_positions: 2
+  risk_per_trade_pct: 0.008          # 0.8% of equity risked per trade
+  max_daily_loss_pct: 0.020          # 2.0% hard daily kill-switch
+  max_daily_profit_lock_pct: 0.040   # Optional soft stop after +4.0% day
+  max_consecutive_losses: 2          # Lock out trading for rest of day
+  intraday_leverage: 4.0             # Conservative vs SEBI max 5x MIS
+  max_position_capital_pct: 0.45     # Single position notional cap (pre-leverage eq)
+  min_risk_reward_ratio: 1.6         # Must clear 1.6:1 net R:R after fees
+  min_confidence_to_trade: 0.70      # Below 0.70 => NO_TRADE / ABSTAIN
+  min_net_expectancy_inr: 150.0      # Expected target profit must beat fees + buffer
+  circuit_buffer_pct: 0.015          # Stay 1.5% away from upper/lower circuit limits
+  use_fractional_kelly: true
+  kelly_fraction: 0.25               # Quarter-Kelly sizing cap
+  trailing_stop_activation_r: 1.45   # Move SL to breakeven at +1.45R (avoid choking winners)
+  trailing_stop_distance_r: 1.0      # Trail by 1.0R after activation
+
+screener:
+  top_candidates_for_llm: 6          # Compress universe down to top 6 before calling LLM
+  min_price_inr: 120.0
+  max_price_inr: 8000.0
+  min_atr_pct: 1.2                   # Minimum intraday ATR% for volatility
+  min_rvol: 1.25                     # Relative volume >= 1.25x average
+  max_spread_bps: 12.0               # Bid-ask liquidity filter (12 bps)
+  max_gap_pct: 6.0                   # Avoid extreme gap news traps
+
+# Verified Zerodha NSE Equity Intraday (MIS) fee model (2026)
+zerodha_fees:
+  brokerage_per_order_cap_inr: 20.0
+  brokerage_pct: 0.0003              # 0.03% or Rs 20 whichever lower (per leg)
+  stt_sell_pct: 0.00025              # 0.025% on sell side only
+  exchange_txn_pct: 0.0000297        # NSE 0.00297% (includes IPFT) both legs
+  sebi_turnover_pct: 0.000001        # Rs 10 per crore both legs
+  stamp_duty_buy_pct: 0.00003        # 0.003% on buy side only
+  gst_pct: 0.18                      # 18% on brokerage + ETC + SEBI
+  slippage_bps_paper: 3.0            # Conservative 3 bps simulated slippage per leg
+
+llm_governor:
+  max_daily_calls: 10
+  max_daily_tokens: 25000
+  max_daily_cost_usd: 0.15
+  usd_to_inr: 85.0
+  # Only wake LLM on high-signal strategic events (0 tokens on normal ticks)
+  allowed_event_triggers:
+    - "PRE_MARKET_SELECTION"
+    - "NEWS_SHOCK"
+    - "REGIME_SHIFT"
+    - "DRAWDOWN_WARNING"
+    - "SLIPPAGE_ANOMALY"
+    - "CONSECUTIVE_LOSS"
+    - "EOD_REVIEW"
+  event_cooldown_seconds: 900        # Minimum 15 min between intraday anomaly calls
+
+# Quantitative Paper-to-Live Promotion Gate
+promotion_gate:
+  min_paper_days: 15
+  min_closed_trades: 20
+  min_profit_factor: 1.35
+  min_win_rate_pct: 42.0
+  max_drawdown_pct: 6.0
+  min_avg_net_trade_inr: 50.0
+  max_no_trade_ratio_pct: 65.0
+  require_zero_unhandled_errors: true
+  require_kite_credentials: true
+  require_human_approval: true

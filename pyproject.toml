@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inditrade-ai"
+version = "0.1.0"
+description = "Autonomous, low-LLM-cost algorithmic intraday trading system for the Indian stock market (NSE) with Zerodha Kite Connect API v3, Kite MCP reconciliation, paper simulation, and strict risk guardrails."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "pydantic>=2.7",
+]
+
+[project.optional-dependencies]
+full = [
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+    "kiteconnect>=5.0",
+    "google-genai>=1.0",
+]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+inditrade = "inditrade.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

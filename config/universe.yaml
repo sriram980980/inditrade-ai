@@ -1,0 +1,100 @@
+# Liquid NSE Equity Intraday Universe (High-volume F&O / Nifty 100 stocks)
+# Baseline metadata used by the simulator and liquidity sanity checks.
+# In LIVE mode, real-time quotes/OHLCV/margins come from Kite Connect v3.
+
+symbols:
+  - symbol: "RELIANCE"
+    sector: "Energy"
+    ref_price: 2480.0
+    avg_daily_vol: 8500000
+    base_atr_pct: 1.65
+    beta: 1.08
+    circuit_pct: 10.0
+
+  - symbol: "HDFCBANK"
+    sector: "Banking"
+    ref_price: 1690.0
+    avg_daily_vol: 14200000
+    base_atr_pct: 1.45
+    beta: 1.02
+    circuit_pct: 10.0
+
+  - symbol: "ICICIBANK"
+    sector: "Banking"
+    ref_price: 1265.0
+    avg_daily_vol: 12800000
+    base_atr_pct: 1.72
+    beta: 1.15
+    circuit_pct: 10.0
+
+  - symbol: "SBIN"
+    sector: "Banking"
+    ref_price: 835.0
+    avg_daily_vol: 16500000
+    base_atr_pct: 2.05
+    beta: 1.32
+    circuit_pct: 10.0
+
+  - symbol: "INFY"
+    sector: "IT"
+    ref_price: 1845.0
+    avg_daily_vol: 7600000
+    base_atr_pct: 1.68
+    beta: 1.05
+    circuit_pct: 10.0
+
+  - symbol: "TCS"
+    sector: "IT"
+    ref_price: 4120.0
+    avg_daily_vol: 2900000
+    base_atr_pct: 1.42
+    beta: 0.92
+    circuit_pct: 10.0
+
+  - symbol: "TATAMOTORS"
+    sector: "Auto"
+    ref_price: 915.0
+    avg_daily_vol: 13400000
+    base_atr_pct: 2.48
+    beta: 1.48
+    circuit_pct: 10.0
+
+  - symbol: "BAJFINANCE"
+    sector: "NBFC"
+    ref_price: 7020.0
+    avg_daily_vol: 1900000
+    base_atr_pct: 2.15
+    beta: 1.38
+    circuit_pct: 10.0
+
+  - symbol: "TATASTEEL"
+    sector: "Metals"
+    ref_price: 158.0
+    avg_daily_vol: 42000000
+    base_atr_pct: 2.65
+    beta: 1.55
+    circuit_pct: 10.0
+
+  - symbol: "AXISBANK"
+    sector: "Banking"
+    ref_price: 1155.0
+    avg_daily_vol: 10100000
+    base_atr_pct: 1.88
+    beta: 1.24
+    circuit_pct: 10.0
+
+  - symbol: "LT"
+    sector: "Infra"
+    ref_price: 3560.0
+    avg_daily_vol: 3100000
+    base_atr_pct: 1.76
+    beta: 1.18
+    circuit_pct: 10.0
+
+  - symbol: "ADANIENT"
+    sector: "Diversified"
+    ref_price: 2740.0
+    avg_daily_vol: 4100000
+    base_atr_pct: 3.10
+    beta: 1.72
+    circuit_pct: 10.0

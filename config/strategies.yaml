@@ -1,0 +1,97 @@
+# IndiTrade AI — Configurable Strategy Library
+# Add new strategies here following sops/02_creating_new_strategies.md.
+# Each strategy declares the regimes it thrives in and tunable risk/entry params.
+
+strategies:
+  - id: "orb_vwap"
+    name: "Opening Range Breakout + VWAP"
+    enabled: true
+    preferred_regimes:
+      - "VOLATILE_BREAKOUT"
+      - "TRENDING_UP"
+      - "TRENDING_DOWN"
+    direction: "BOTH"
+    min_confidence: 0.70
+    params:
+      opening_range_minutes: 15
+      volume_surge_multiplier: 1.35
+      atr_stop_multiplier: 1.2
+      target_r_multiple: 2.2
+      vwap_buffer_pct: 0.001
+      max_chase_pct: 0.012
+      adx_min: 18.0
+
+  - id: "vwap_pullback"
+    name: "VWAP Trend Pullback Continuation"
+    enabled: true
+    preferred_regimes:
+      - "TRENDING_UP"
+      - "TRENDING_DOWN"
+    direction: "BOTH"
+    min_confidence: 0.72
+    params:
+      ema_fast: 9
+      ema_slow: 21
+      pullback_vwap_band_atr: 0.35
+      rsi_long_range: [42.0, 62.0]
+      rsi_short_range: [38.0, 58.0]
+      atr_stop_multiplier: 1.0
+      target_r_multiple: 2.0
+      adx_min: 20.0
+
+  - id: "bb_squeeze_breakout"
+    name: "Volatility Squeeze Breakout"
+    enabled: true
+    preferred_regimes:
+      - "VOLATILE_BREAKOUT"
+    direction: "BOTH"
+    min_confidence: 0.74
+    params:
+      bb_period: 20
+      bb_std: 2.0
+      kc_period: 20
+      kc_atr_mult: 1.5
+      min_squeeze_bars: 5
+      volume_surge_multiplier: 1.5
+      atr_stop_multiplier: 1.15
+      target_r_multiple: 2.4
+
+  - id: "supertrend_adx"
+    name: "SuperTrend + ADX Momentum Rider"
+    enabled: true
+    preferred_regimes:
+      - "TRENDING_UP"
+      - "TRENDING_DOWN"
+    direction: "BOTH"
+    min_confidence: 0.72
+    params:
+      supertrend_period: 10
+      supertrend_multiplier: 2.5
+      adx_min: 24.0
+      atr_stop_multiplier: 1.3
+      target_r_multiple: 2.1
+
+  - id: "vwap_mean_reversion"
+    name: "VWAP Band Mean Reversion"
+    enabled: true
+    preferred_regimes:
+      - "MEAN_REVERTING"
+    direction: "BOTH"
+    min_confidence: 0.76
+    params:
+      vwap_zscore_entry: 1.8
+      rsi_oversold: 30.0
+      rsi_overbought: 70.0
+      adx_max: 22.0
+      atr_stop_multiplier: 1.0
+      target_r_multiple: 1.7
+
+  - id: "no_trade_defensive"
+    name: "Cash / Defensive Abstain"
+    enabled: true
+    preferred_regimes:
+      - "CHOPPY_AVOID"
+    direction: "NONE"
+    min_confidence: 0.0
+    params:
+      reason: "Low-conviction or choppy tape — capital preservation beats forced trades."
